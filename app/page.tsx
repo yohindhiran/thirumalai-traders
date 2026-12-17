@@ -2,11 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import HeroSlider from "@/components/HeroSlider";
-import HomeKgPackages, { type HomeKgPackageSize } from "@/components/HomeKgPackages";
 import HomeTopSelling, { type HomeTopSellingItem } from "@/components/HomeTopSelling";
 import CategoryGrid from "@/components/CategoryGrid";
 import ValuedCustomers, { type ValuedCustomerItem } from "@/components/ValuedCustomers";
-import { getDb, getKgPackageSizesForPublic, getKgPackagesSection, getMostSellingProducts, readDb } from "@/lib/db";
+import { getDb, getMostSellingProducts } from "@/lib/db";
 import { CATEGORY_IMAGES, DEFAULT_PRODUCT_IMAGE } from "@/lib/catalog";
 import type { Product } from "@/types";
 
@@ -26,26 +25,7 @@ export default async function Home() {
     CATEGORY_IMAGES[catById.get(p.categoryId)?.slug ?? "spices"]?.src ||
     DEFAULT_PRODUCT_IMAGE;
 
-  const kgSection = getKgPackagesSection();
-
-  const kgSizes: HomeKgPackageSize[] = getKgPackageSizesForPublic().map(
-    ({ size, items }) => ({
-      id: size.id,
-      name: size.name,
-      items: items
-        .filter(({ product }) => activeCategoryIds.has(product.categoryId))
-        .map(({ ref, product, displayName }) => ({
-          name: displayName,
-          slug: product.slug,
-          categoryName: catById.get(product.categoryId)?.name ?? "Wholesale Grocery",
-          categorySlug: catById.get(product.categoryId)?.slug ?? "spices",
-          description: product.shortDescription || product.description,
-          image: ref.customImage?.trim() || imageOf(product),
-        })),
-    })
-  );
-
-  const topSelling: HomeTopSellingItem[] = getMostSellingProducts()
+  const topSelling: HomeTopSellingItem[] = getMostSellingProducts(db)
     .filter((p) => p.status === "active" && activeCategoryIds.has(p.categoryId))
     .slice(0, 8)
     .map((p) => ({
@@ -73,13 +53,6 @@ export default async function Home() {
     <>
       {/* Hero: clean image-focused slider, no text panel */}
       <HeroSlider slides={heroSlides.length ? heroSlides : undefined} />
-
-      {/* KG Packages — Our Products (directly below Hero) */}
-      <HomeKgPackages
-        sizes={kgSizes}
-        title={kgSection.title}
-        description={kgSection.description}
-      />
 
       {/* Bestsellers — Top selling section */}
       <HomeTopSelling items={topSelling} />
